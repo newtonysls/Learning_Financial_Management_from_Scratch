@@ -9,7 +9,7 @@ import { unzipLimited } from "../src/server/documents/zip";
 import { assertSafeUrl, createHttpClient, isPrivateIp } from "../src/server/sources/http";
 
 test("blocks private hosts before making a request", async () => {
-  expect(() => assertSafeUrl("http://127.0.0.1/latest", "allowlist")).toThrow(/HTTPS/);
+  expect(() => assertSafeUrl("http://127.0.0.1/latest", "allowlist")).toThrow(/加密/);
   expect(() => assertSafeUrl("https://evil.example/data", "allowlist")).toThrow(/允许/);
   expect(isPrivateIp("10.1.1.1")).toBe(true);
   expect(isPrivateIp("169.254.169.254")).toBe(true);

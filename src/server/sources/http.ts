@@ -62,10 +62,10 @@ export function assertSafeUrl(raw: string, mode: "allowlist" | "public-web"): UR
   try {
     url = new URL(raw);
   } catch {
-    throw new Error("仅允许访问完整的 HTTPS 地址");
+    throw new Error("仅允许访问完整的加密网页地址");
   }
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") {
-    throw new Error("仅允许访问 443 端口上的 HTTPS 地址");
+    throw new Error("仅允许访问标准加密端口上的网页地址");
   }
   const hostname = url.hostname.toLowerCase().replace(/\.+$/, "");
   if (!hostname || hostname === "localhost" || hostname.endsWith(".local") || hostname.endsWith(".localhost")) {
@@ -146,7 +146,7 @@ async function fetchWithRetry(
         continue;
       }
       if (response.status < 200 || response.status >= 300) {
-        const error = new Error(`数据源返回 HTTP ${response.status}`);
+        const error = new Error(`数据源返回状态码 ${response.status}`);
         if (response.status < 500 && response.status !== 429) throw Object.assign(error, { permanent: true });
         throw error;
       }

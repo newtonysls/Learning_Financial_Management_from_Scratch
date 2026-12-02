@@ -12,7 +12,7 @@ export async function parseLocalDocument(filePath: string, root: string, retriev
   const linkStat = await lstat(filePath);
   if (linkStat.isSymbolicLink()) throw new Error("拒绝读取符号链接");
   if (!linkStat.isFile()) throw new Error("只能读取普通文件");
-  if (linkStat.size > MAX_FILE_BYTES) throw new Error("文件超过 10MB 上限");
+  if (linkStat.size > MAX_FILE_BYTES) throw new Error("文件超过 10 兆字节上限");
   const fileReal = await realpath(filePath);
   const rel = relative(rootReal, fileReal);
   if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new Error("文件不在知识库目录内");
@@ -24,11 +24,11 @@ export async function parseLocalDocument(filePath: string, root: string, retriev
   if ([".txt", ".md", ".csv", ".html", ".htm"].includes(extension)) {
     return textEvidence(decodeUtf8(buffer), name, extension, retrievedAt);
   }
-  throw new Error("仅支持 PDF、XLSX、TXT、Markdown、CSV 和 HTML");
+  throw new Error("仅支持便携文档、电子表格、纯文本、文稿、逗号分隔表和网页文件");
 }
 
 async function pdfEvidence(buffer: Buffer, name: string, retrievedAt: string): Promise<EvidenceDraft[]> {
-  if (!buffer.subarray(0, 5).toString("latin1").startsWith("%PDF")) throw new Error("PDF 文件签名不正确");
+  if (!buffer.subarray(0, 5).toString("latin1").startsWith("%PDF")) throw new Error("便携文档的文件签名不正确");
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -37,7 +37,7 @@ async function pdfEvidence(buffer: Buffer, name: string, retrievedAt: string): P
     verbosity: 0,
   });
   const timeout = new Promise<never>((_, reject) => {
-    const timer = setTimeout(() => reject(new Error("PDF 解析超时")), 10_000);
+    const timer = setTimeout(() => reject(new Error("便携文档解析超时")), 10_000);
     timer.unref?.();
   });
   const document = await Promise.race([task.promise, timeout]);
@@ -51,7 +51,7 @@ async function pdfEvidence(buffer: Buffer, name: string, retrievedAt: string): P
       if (!text) continue;
       drafts.push(localDraft(name, `第 ${pageNumber} 页`, text, retrievedAt));
     }
-    if (drafts.length === 0) throw new Error("PDF 没有提取到文本");
+    if (drafts.length === 0) throw new Error("便携文档里没有提取到文本");
     return drafts;
   } finally {
     await task.destroy();
@@ -59,11 +59,11 @@ async function pdfEvidence(buffer: Buffer, name: string, retrievedAt: string): P
 }
 
 async function xlsxEvidence(buffer: Buffer, name: string, retrievedAt: string): Promise<EvidenceDraft[]> {
-  if (buffer[0] !== 0x50 || buffer[1] !== 0x4b) throw new Error("XLSX 文件签名不正确");
+  if (buffer[0] !== 0x50 || buffer[1] !== 0x4b) throw new Error("电子表格的文件签名不正确");
   const files = await unzipLimited(buffer, MAX_UNZIPPED_BYTES);
   const shared = parseSharedStrings(files.get("xl/sharedStrings.xml")?.toString("utf8") ?? "");
   const sheets = [...files.keys()].filter((entry) => /^xl\/worksheets\/sheet\d+\.xml$/.test(entry)).sort().slice(0, 5);
-  if (sheets.length === 0) throw new Error("XLSX 没有工作表");
+  if (sheets.length === 0) throw new Error("电子表格里没有工作表");
   const drafts: EvidenceDraft[] = [];
   for (const sheetPath of sheets) {
     const rows = parseSheet(files.get(sheetPath)?.toString("utf8") ?? "", shared).slice(0, 200);
@@ -71,7 +71,7 @@ async function xlsxEvidence(buffer: Buffer, name: string, retrievedAt: string): 
     const sheetName = sheetPath.match(/sheet(\d+)/)?.[1] ?? "1";
     drafts.push(localDraft(name, `工作表 ${sheetName}，行 1-${rows.length}`, rows.join("\n"), retrievedAt));
   }
-  if (drafts.length === 0) throw new Error("XLSX 没有可读取的单元格");
+  if (drafts.length === 0) throw new Error("电子表格里没有可读取的单元格");
   return drafts;
 }
 
@@ -104,7 +104,7 @@ function decodeUtf8(buffer: Buffer): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
   } catch {
-    throw new Error("文本文件不是有效的 UTF-8");
+    throw new Error("文本文件编码无法识别");
   }
 }
 
