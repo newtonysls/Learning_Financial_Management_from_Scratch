@@ -39,7 +39,7 @@ export async function fetchAnnouncements(
     maxBytes: 3_000_000,
   });
   const payload = parseJson(response.body.toString("utf8"));
-  if (!Array.isArray(payload.announcements)) throw new Error("巨潮公告响应缺少 announcements");
+  if (!Array.isArray(payload.announcements)) throw new Error("巨潮公告响应缺少公告列表");
   const matches = payload.announcements.filter((item): item is Record<string, unknown> => {
     if (!item || typeof item !== "object") return false;
     const row = item as Record<string, unknown>;
@@ -94,6 +94,6 @@ async function findOrgId(stock: StockId, client: SafeClient): Promise<string> {
 
 function parseJson(value: string): Record<string, unknown> {
   const parsed = JSON.parse(value) as unknown;
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("巨潮响应不是 JSON 对象");
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("巨潮响应不是结构化数据");
   return parsed as Record<string, unknown>;
 }

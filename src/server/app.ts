@@ -109,7 +109,7 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
       return;
     }
     const message = error instanceof Error ? error.message : "请求失败";
-    const status = error instanceof z.ZodError || /股票代码|文件|知识库|符号链接|10MB|UTF-8|有效的 6 位/.test(message) ? 400 : 500;
+    const status = error instanceof z.ZodError || /股票代码|文件|知识库|符号链接|兆字节|编码|有效的 6 位/.test(message) ? 400 : 500;
     response.status(status).json({ error: redactSecrets(message) });
   });
   return app;
@@ -175,13 +175,13 @@ async function readSubmission(request: Request, uploadRoot: string): Promise<{ s
       file.on("data", (chunk: Buffer) => {
         total += chunk.length;
         if (total > MAX_TOTAL_BYTES) {
-          reject(new Error("上传文件合计超过 20MB"));
+          reject(new Error("上传文件合计超过 20 兆字节"));
           file.resume();
           return;
         }
         chunks.push(chunk);
       });
-      file.on("limit", () => reject(new Error("文件超过 10MB 上限")));
+      file.on("limit", () => reject(new Error("文件超过 10 兆字节上限")));
       writes.push(new Promise((resolveWrite) => {
         file.on("end", () => {
           void writeFile(target, Buffer.concat(chunks)).then(() => {

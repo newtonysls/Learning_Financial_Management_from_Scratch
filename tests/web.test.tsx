@@ -16,10 +16,16 @@ test("submits an analysis from the landing form", async () => {
   });
   vi.stubGlobal("fetch", fetchMock);
   render(<App />);
+  expect(screen.getByText("公开资料交叉印证")).toBeTruthy();
+  expect(screen.getByText("选择文件")).toBeTruthy();
+  expect(screen.getByText("尚未选择文件")).toBeTruthy();
   await userEvent.clear(screen.getByLabelText("股票代码"));
   await userEvent.type(screen.getByLabelText("股票代码"), "600519");
   await userEvent.click(screen.getByRole("button", { name: "开始深度分析" }));
   expect(await screen.findByText("证据与缺口")).toBeTruthy();
+  expect(screen.getByText("下载文稿")).toBeTruthy();
+  expect(screen.getByText("打印报告")).toBeTruthy();
+  expect(screen.getByText("净资产收益率")).toBeTruthy();
   expect(fetchMock).toHaveBeenCalled();
 });
 

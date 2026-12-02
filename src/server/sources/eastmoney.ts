@@ -38,7 +38,7 @@ export async function fetchQuote(stock: StockId, context: MarketContext): Promis
     }
   }
   if (!payload) throw lastError ?? new Error("东方财富行情请求失败");
-  const data = record(payload.data, "东方财富行情缺少 data");
+  const data = record(payload.data, "东方财富行情缺少行情数据");
   const scale = 10 ** (finiteNumber(data.f59) ?? 2);
   const price = scalePrice(data.f43, scale);
   const previousClose = scalePrice(data.f60, scale);
@@ -71,7 +71,7 @@ export async function fetchPriceHistory(stock: StockId, context: MarketContext):
   const begin = addDays(shanghaiDate(new Date(context.retrievedAt)), -460).replaceAll("-", "");
   const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${securityId(stock)}&klt=101&fqt=1&beg=${begin}&end=${end}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61`;
   const payload = await readJson(context, url, "东方财富日线");
-  const data = record(payload.data, "东方财富日线缺少 data");
+  const data = record(payload.data, "东方财富日线缺少行情数据");
   if (String(data.code ?? "") !== stock.code) throw new Error("东方财富日线代码不匹配");
   const lines = Array.isArray(data.klines) ? data.klines : [];
   const points = new Map<string, PricePoint>();
@@ -150,7 +150,7 @@ export async function fetchFinancials(stock: StockId, context: MarketContext): P
       evidenceIds: [balanceEvidence.id, incomeEvidence.id, cashEvidence.id],
       notes: [
         "净利润取归母净利润，净资产取归母权益。",
-        "EBIT 使用营业利润作为公开接口中的可复核代理。",
+        "息税前利润使用营业利润作为公开接口中的可复核代理。",
         reportType.includes("年报") ? "年报利润为完整会计年度。" : "季报或中报利润为年初至报告期累计数，比率未做年化。",
       ],
     });
@@ -323,9 +323,9 @@ async function readJson(context: MarketContext, url: string, label: string, head
 
 function parseObject(value: string, label: string): Record<string, unknown> {
   try {
-    return record(JSON.parse(value) as unknown, `${label}不是 JSON 对象`);
+    return record(JSON.parse(value) as unknown, `${label}不是结构化数据`);
   } catch (error) {
-    if (error instanceof Error && error.message.includes("不是 JSON")) throw error;
+    if (error instanceof Error && error.message.includes("不是结构化数据")) throw error;
     throw new Error(`${label}返回了无法解析的内容`);
   }
 }
@@ -333,7 +333,7 @@ function parseObject(value: string, label: string): Record<string, unknown> {
 function rowsOf(payload: Record<string, unknown>, label: string): Array<Record<string, unknown>> {
   const result = payload.result;
   if (!result || typeof result !== "object" || !Array.isArray((result as { data?: unknown }).data)) {
-    throw new Error(`${label}响应缺少 data`);
+    throw new Error(`${label}响应缺少数据列表`);
   }
   return (result as { data: unknown[] }).data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object");
 }

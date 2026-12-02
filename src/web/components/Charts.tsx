@@ -24,7 +24,7 @@ function Chart({ title, option }: { title: string; option: Record<string, unknow
     let chart: { dispose: () => void; resize: () => void } | undefined;
     void import("echarts").then((echarts) => {
       if (disposed || !ref.current) return;
-      const instance = echarts.init(ref.current);
+      const instance = echarts.init(ref.current, null, { locale: "ZH" });
       instance.setOption(option);
       chart = instance;
     });
@@ -64,13 +64,13 @@ function marginOption(charts: ChartBundle): Record<string, unknown> | null {
   const percent = (values: Array<number | null>) => values.map((value) => value === null ? null : Number((value * 100).toFixed(2)));
   return {
     tooltip: { trigger: "axis" },
-    legend: { data: ["毛利率", "净利率", "ROE", "资产负债率"] },
+    legend: { data: ["毛利率", "净利率", "净资产收益率", "资产负债率"] },
     xAxis: { type: "category", data: charts.margins.periods },
     yAxis: { type: "value", axisLabel: { formatter: "{value}%" } },
     series: [
       { name: "毛利率", type: "line", data: percent(charts.margins.gross) },
       { name: "净利率", type: "line", data: percent(charts.margins.net) },
-      { name: "ROE", type: "line", data: percent(charts.margins.roe) },
+      { name: "净资产收益率", type: "line", data: percent(charts.margins.roe) },
       { name: "资产负债率", type: "line", data: percent(charts.margins.debt) },
     ],
   };

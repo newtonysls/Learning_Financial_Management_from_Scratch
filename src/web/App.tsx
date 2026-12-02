@@ -50,7 +50,7 @@ export function App() {
       <header className="hero">
         <div className="seal">研</div>
         <div>
-          <p className="eyebrow">A-SHARE FUNDAMENTAL DESK</p>
+          <p className="eyebrow">公开资料交叉印证</p>
           <h1>沪深基本面研究台</h1>
           <p>官方公告、公开财务、行情、新闻、股吧与本地文档交叉印证。数字由代码复算，结论逐条引用。</p>
         </div>
@@ -60,7 +60,11 @@ export function App() {
           <label htmlFor="stockCode">股票代码</label>
           <input id="stockCode" value={stockCode} onChange={(event) => setStockCode(event.target.value)} placeholder="600519 或 600519.SH" />
           <label htmlFor="documents">本地文档</label>
-          <input id="documents" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.xlsx" onChange={(event) => setFiles(event.target.files)} />
+          <div className="file-row">
+            <input id="documents" className="file-input" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.xlsx" onChange={(event) => setFiles(event.target.files)} />
+            <label htmlFor="documents" className="file-button">选择文件</label>
+            <span>{fileSummary(files)}</span>
+          </div>
           <button type="submit" disabled={busy}>{busy ? "正在分析" : "开始深度分析"}</button>
           <p className="status" role="status">{error || progress.at(-1) || "等待输入一只沪深 A 股。"}</p>
           {progress.length > 1 && <ol>{progress.map((item) => <li key={item}>{item}</li>)}</ol>}
@@ -77,14 +81,14 @@ function Result({ result, jobId }: { result: AnalysisResult; jobId: string }) {
   return (
     <section className="results">
       <div className="toolbar noprint">
-        <a href={`/api/analysis/${jobId}/report.md`}>导出 Markdown</a>
-        <button type="button" onClick={() => window.print()}>导出 PDF</button>
+        <a href={`/api/analysis/${jobId}/report.md`}>下载文稿</a>
+        <button type="button" onClick={() => window.print()}>打印报告</button>
         <span>{result.narrativeMode === "model" ? "模型已在不改数字的前提下润色" : "当前为确定性报告"}</span>
       </div>
       <section className="metrics">
         <MetricCard label="资产负债率" value={percent(ratio?.debtToAsset)} note={ratio ? `${ratio.reportDate} ${ratio.profitBasis}` : "无报表"} />
         <MetricCard label="毛利率" value={percent(ratio?.grossMargin)} note="营业总收入口径" />
-        <MetricCard label="ROE" value={percent(ratio?.returnOnEquity)} note={ratio?.profitBasis ?? "数据不足"} />
+        <MetricCard label="净资产收益率" value={percent(ratio?.returnOnEquity)} note={ratio?.profitBasis ?? "数据不足"} />
         <MetricCard label="年最大回撤" value={percent(yearly?.result?.rate)} note={yearly?.complete ? "完整年度窗口" : "样本未覆盖"} />
       </section>
       <section className="split">
@@ -103,6 +107,11 @@ function Result({ result, jobId }: { result: AnalysisResult; jobId: string }) {
       <Report markdown={result.reportMarkdown} />
     </section>
   );
+}
+
+function fileSummary(files: FileList | null): string {
+  if (!files || files.length === 0) return "尚未选择文件";
+  return Array.from(files).map((file) => file.name).join("、");
 }
 
 function percent(value: number | null | undefined): string {

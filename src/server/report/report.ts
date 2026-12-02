@@ -124,7 +124,7 @@ function risks(pkg: ResearchPackage): string {
     pkg.quote ? `市盈率 ${formatNumber(pkg.quote.pe)}，市净率 ${formatNumber(pkg.quote.pb)}。估值使用行情接口当时的公开口径。${cite([pkg.quote.evidenceId])}` : "估值倍数未取得。",
     "### 经营情况风险",
     ratio
-      ? `毛利率 ${formatPercent(ratio.grossMargin)}，净利率 ${formatPercent(ratio.netMargin)}，ROE ${formatPercent(ratio.returnOnEquity)}，ROA ${formatPercent(ratio.returnOnAssets)}，经营现金流 / 归母净利润 ${formatNumber(ratio.cashToProfit)}。${ratio.profitBasis === "累计未年化" ? "ROE 与 ROA 使用累计利润，未年化。" : "年报口径下利润覆盖完整会计年度。"}经营风险还需结合负面报道和公告，不能只凭一个比率判断。${cite(ratio.evidenceIds)}`
+      ? `毛利率 ${formatPercent(ratio.grossMargin)}，净利率 ${formatPercent(ratio.netMargin)}，净资产收益率 ${formatPercent(ratio.returnOnEquity)}，总资产收益率 ${formatPercent(ratio.returnOnAssets)}，经营现金流 / 归母净利润 ${formatNumber(ratio.cashToProfit)}。${ratio.profitBasis === "累计未年化" ? "净资产收益率与总资产收益率使用累计利润，未年化。" : "年报口径下利润覆盖完整会计年度。"}经营风险还需结合负面报道和公告，不能只凭一个比率判断。${cite(ratio.evidenceIds)}`
       : "经营比率缺少数据。",
     "### 董事会人员风险",
     board(pkg),
